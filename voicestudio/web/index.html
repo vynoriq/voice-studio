@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vynoriq Voice Studio</title>
+<link rel="icon" href="/web/logo.svg">
+<style>
+:root{--bg:#07080f;--p:#0e111b;--p2:#131828;--ln:#202840;--a:#f472b6;--b:#818cf8;--g:#4ade80;--r:#fb7185;--y:#fbbf24;--tx:#e9ebf2;--mu:#8e97ab}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 'Segoe UI',Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:16px 28px;border-bottom:1px solid var(--ln);background:#0a0c15;position:sticky;top:0;z-index:5}
+header img{width:36px;height:36px}header b{font-size:17px}header small{color:var(--mu);margin-left:auto}
+.tabs{display:flex;gap:6px;margin-left:24px}.tab{background:none;border:1px solid transparent;color:#b8bfd0;padding:8px 14px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.tab.on{color:var(--a);border-color:rgba(244,114,182,.35);background:rgba(244,114,182,.08)}
+main{max-width:1200px;margin:0 auto;padding:24px 20px}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}@media(max-width:900px){.grid{grid-template-columns:1fr}header{flex-wrap:wrap}.tabs{margin-left:0}}
+.card{background:linear-gradient(160deg,var(--p2),var(--p));border:1px solid var(--ln);border-radius:18px;padding:18px;margin-bottom:18px}
+h2{margin:0 0 12px;font-size:16px}.mu{color:var(--mu)}
+label{display:block;color:var(--mu);font-size:12px;margin:12px 0 6px;font-weight:600}
+input,textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #273250;background:#090b14;color:#fff;font:inherit}
+textarea{min-height:200px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:140px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13px;margin-top:10px}.chk input{width:auto}
+.btn{background:linear-gradient(135deg,var(--a),var(--b));color:#0b0b14;border:0;border-radius:11px;padding:10px 18px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+.btn.s{background:#1c2338;color:var(--tx)}.btn.r{background:var(--r)}.btn:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed #2c3756;border-radius:14px;padding:26px;text-align:center;color:var(--mu);cursor:pointer}.drop.on{border-color:var(--a);color:var(--tx)}
+.voice{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;background:#0a0d17}
+.voice .n{flex:1;min-width:0}.voice small{color:var(--mu);display:block}.voice audio{height:30px;width:150px}
+.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:#1c2338;color:var(--b)}
+.out{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px;background:#0a0d17}
+.out audio,.out video{width:100%;margin-top:8px;border-radius:10px}.out video{max-height:300px;background:#000}
+.bar{height:8px;border-radius:6px;background:#1c2338;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));width:0;transition:width .4s}
+.page{display:none}.page.on{display:block}
+.st{display:flex;gap:8px;align-items:center;margin:6px 0}.dot{width:9px;height:9px;border-radius:50%;background:var(--y)}.dot.ok{background:var(--g)}
+.err{color:var(--r)}.note{font-size:12px;color:var(--mu);margin-top:8px}
+#toast{position:fixed;right:20px;bottom:20px;background:#1c2338;border:1px solid var(--ln);padding:12px 16px;border-radius:12px;display:none;max-width:420px;z-index:20}
+</style></head><body>
+<header><img src="/web/logo.svg" alt=""><b>Voice Studio</b>
+<nav class="tabs"><button class="tab on" data-p="speak">Text to voice</button><button class="tab" data-p="dub">Dub audio / video</button><button class="tab" data-p="voices">Voices</button><button class="tab" data-p="settings">Settings</button></nav>
+<small id="ver"></small></header>
+<main>
+<div class="card" id="jobCard" hidden><div class="row" style="align-items:center"><div><b id="jobMsg">…</b><div class="bar"><i id="jobBar"></i></div></div><button class="btn s" id="bCancel" style="flex:0 0 auto">Cancel</button></div><div class="err" id="jobErr"></div></div>
+
+<section class="page on" id="p-speak"><div class="grid">
+  <div class="card"><h2>Text to voice</h2>
+    <textarea id="sText" placeholder="Type or paste the text to speak. Long texts are fine: they are read sentence by sentence."></textarea>
+    <div class="row"><div><label>Voice</label><select class="voiceSel" id="sVoice"></select></div><div><label>Language</label><select class="langSel" id="sLang"></select></div></div>
+    <label class="chk"><input type="checkbox" id="sTr"> Translate the text into this language first</label>
+    <label class="chk"><input type="checkbox" id="sFast"> Fast draft (lower quality)</label>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bSpeak" style="flex:0 0 auto">Make the voice</button></div>
+  </div>
+  <div class="card"><h2>Made on this PC</h2><div id="outs"></div></div>
+</div></section>
+
+<section class="page" id="p-dub"><div class="grid">
+  <div class="card"><h2>Dub audio or video</h2>
+    <div class="drop" id="dDrop">Drop a voice note, audio or video here, or click to choose<input type="file" id="dFile" hidden accept="audio/*,video/*"></div>
+    <div class="note" id="dName"></div>
+    <div class="row"><div><label>Spoken in</label><select class="langSel" id="dSrc"><option value="auto">Detect</option></select></div><div><label>New language</label><select class="langSel" id="dLang"></select></div></div>
+    <label>New voice</label><select class="voiceSel" id="dVoice"></select>
+    <label class="chk"><input type="checkbox" id="dTr" checked> Translate</label>
+    <label class="chk"><input type="checkbox" id="dBg" checked> Keep the background music and sounds</label>
+    <label class="chk"><input type="checkbox" id="dFast"> Fast draft</label>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bDub" style="flex:0 0 auto">Dub it</button></div>
+    <p class="note">Whisper writes down what is said with timings, the translator turns it into the new language, the voice speaks each sentence where the original started, and Demucs keeps the music. Only dub content you have the rights to.</p>
+  </div>
+  <div class="card"><h2>Made on this PC</h2><div class="outsMirror"></div></div>
+</div></section>
+
+<section class="page" id="p-voices"><div class="grid">
+  <div class="card"><h2>Your voices</h2><div id="vList"></div></div>
+  <div>
+    <div class="card"><h2>Clone a voice</h2>
+      <div class="drop" id="cDrop">Drop a 15–30 second recording: one person, no music<input type="file" id="cFile" hidden accept="audio/*,video/*"></div>
+      <div class="note" id="cName"></div>
+      <label>Name</label><input id="cVName" placeholder="e.g. My voice">
+      <label>What is said in the recording (optional, makes the clone closer)</label><input id="cWords">
+      <label>Delivery (optional), e.g. "calm, warm storyteller"</label><input id="cCtl">
+      <label class="chk"><input type="checkbox" id="cOk"> This is my own voice, or I have the owner's permission to clone it.</label>
+      <div class="row" style="margin-top:12px"><button class="btn" id="bClone" style="flex:0 0 auto">Add voice</button></div>
+    </div>
+    <div class="card"><h2>Design a new voice</h2><p class="mu" style="margin:0">Describe a voice and the model creates it. It is nobody's real voice.</p>
+      <label>Name</label><input id="gName" placeholder="e.g. Deep narrator">
+      <label>Description</label><input id="gDesc" placeholder="A deep, warm adult male narrator, calm and confident, clear studio sound">
+      <div class="row" style="margin-top:12px"><button class="btn" id="bDesign" style="flex:0 0 auto">Add voice</button></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="page" id="p-settings"><div class="grid">
+  <div class="card"><h2>Settings</h2>
+    <label>Translator</label><select id="tKind"><option value="ollama">Ollama (local, free)</option><option value="openai">OpenAI-compatible endpoint</option><option value="off">Off</option></select>
+    <div class="row"><div><label>URL</label><input id="tUrl"></div><div><label>Model</label><input id="tModel"></div></div>
+    <label>API key (only for OpenAI-compatible endpoints)</label><input id="tKey" type="password">
+    <div class="row"><div><label>Speech-to-text model</label><input id="tAsr"></div><div><label>Voice quality steps (10–30)</label><input id="tSteps" type="number" min="5" max="50"></div></div>
+    <label>ffmpeg path (empty = from PATH)</label><input id="tFf">
+    <div class="row" style="margin-top:14px"><button class="btn" id="bSave" style="flex:0 0 auto">Save</button></div>
+  </div>
+  <div class="card"><h2>Ready?</h2><div id="ready"></div><p class="note">Files: <code id="homeP"></code></p></div>
+</div></section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let S = null, upload = null, sample = null;
+async function api(p, body, raw) {
+  const o = body === undefined ? {} : { method: 'POST', headers: { 'X-VoiceStudio': '1', ...(raw ? {} : { 'Content-Type': 'application/json' }) }, body: raw ? body : JSON.stringify(body) };
+  const r = await fetch(p, o); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.style.borderColor = bad ? 'var(--r)' : 'var(--ln)'; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 5000); }
+$$('.tab').forEach(t => t.onclick = () => { $$('.tab').forEach(x => x.classList.toggle('on', x === t)); $$('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p)); });
+function outsHTML() {
+  return S.outputs.length ? S.outputs.map(o => { const media = o.files.find(f => f.endsWith('.mp4')), au = o.files.find(f => f.endsWith('.mp3'));
+    return `<div class="out"><div class="row"><b style="flex:1">${esc(o.voice)} · ${esc(o.language)}</b><span class="mu" style="flex:0 0 auto">${esc(o.created)} · ${o.duration}s</span></div>
+    ${o.text ? `<div class="mu">${esc(o.text.slice(0, 140))}</div>` : ''}${o.source ? `<div class="mu">From ${esc(o.source)} · ${o.sentences} sentences</div>` : ''}
+    ${media ? `<video controls src="/out/${encodeURIComponent(media)}"></video>` : `<audio controls src="/out/${encodeURIComponent(au)}"></audio>`}
+    <div class="row" style="margin-top:6px">${o.files.map(f => `<a class="btn s" style="flex:0 0 auto;text-decoration:none" download href="/out/${encodeURIComponent(f)}">${esc(f.split('.').pop().toUpperCase())}</a>`).join('')}<button class="btn s" style="flex:0 0 auto" data-del="${esc(o.id)}">Delete</button></div></div>`; }).join('')
+    : '<p class="mu">Nothing yet.</p>';
+}
+function render() {
+  $('#ver').textContent = 'v' + S.version + ' · runs on this PC';
+  const vopts = S.voices.length ? S.voices.map(v => `<option value="${v.id}">${esc(v.name)}${v.kind === 'design' ? ' (designed)' : ''}</option>`).join('') : '<option value="">Add a voice first (Voices tab)</option>';
+  $$('.voiceSel').forEach(s => { const k = s.value; s.innerHTML = vopts; if (k) s.value = k; });
+  const lopts = S.languages.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');
+  $$('.langSel').forEach(s => { if (!s.dataset.f) { s.innerHTML += lopts; s.dataset.f = 1; } });
+  $('#outs').innerHTML = outsHTML(); $$('.outsMirror').forEach(e => e.innerHTML = $('#outs').innerHTML);
+  $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete these files?')) return; await api('/api/outputs/delete', { id: b.dataset.del }); load(); });
+  $('#vList').innerHTML = S.voices.length ? S.voices.map(v => `<div class="voice"><div class="n"><b>${esc(v.name)}</b> <span class="tag">${v.kind}</span><small>${esc(v.control || '')} ${v.seconds ? v.seconds + ' s sample' : ''}</small></div>${v.ready ? `<audio controls src="/voice/${v.id}.wav"></audio>` : '<small>made on first use</small>'}<button class="btn s" style="flex:0 0 auto" data-dv="${v.id}">Delete</button></div>`).join('') : '<p class="mu">No voices yet. Clone your own voice or design one.</p>';
+  $$('[data-dv]').forEach(b => b.onclick = async () => { if (!confirm('Delete this voice?')) return; await api('/api/voices/delete', { id: b.dataset.dv }); load(); });
+  $('#ready').innerHTML = [['voxcpm', 'VoxCPM2 voice model'], ['whisper', 'Whisper speech-to-text (dubbing)'], ['demucs', 'Demucs music keeper (dubbing)'], ['ffmpeg', 'ffmpeg']].map(([k, n]) => `<div class="st"><span class="dot ${S.ready[k] ? 'ok' : ''}"></span>${n}${S.ready[k] ? '' : ' <span class="mu">— not installed</span>'}</div>`).join('');
+  $('#homeP').textContent = S.home;
+  if (!render.f) { const t = S.settings; $('#tKind').value = t.translator; $('#tUrl').value = t.translator_url; $('#tModel').value = t.translator_model; $('#tKey').placeholder = t.translator_key ? '•••••• saved' : 'not set'; $('#tAsr').value = t.asr_model; $('#tSteps').value = t.steps; $('#tFf').value = t.ffmpeg; render.f = 1; }
+  job(S.job);
+}
+function job(j) {
+  if (j.status === 'running') job.watch = j.id;   // show the result only of a job seen running on this page
+  const on = j.status === 'running' || (j.id && j.id === job.watch && !job.seen?.[j.id]);
+  $('#jobCard').hidden = !on; $('#jobMsg').textContent = j.message || ''; $('#jobBar').style.width = (j.progress || 0) + '%'; $('#jobErr').textContent = j.error || '';
+  $('#bCancel').textContent = j.status === 'running' ? 'Cancel' : 'Close'; $$('#bSpeak,#bDub').forEach(b => b.disabled = j.status === 'running');
+}
+$('#bCancel').onclick = async () => { if (S.job.status === 'running') await api('/api/cancel', {}); else { job.seen = { ...(job.seen || {}), [S.job.id]: 1 }; $('#jobCard').hidden = true; } };
+async function load() { S = await api('/api/status'); render(); }
+async function poll() { try { const j = await api('/api/job'); const was = S?.job?.status; S.job = j; job(j); if (was === 'running' && j.status !== 'running') { load(); if (j.status === 'done') toast('Ready'); } } catch (e) {} }
+$('#bSpeak').onclick = async () => { try { await api('/api/speak', { text: $('#sText').value, voice: $('#sVoice').value, language: $('#sLang').value, translate: $('#sTr').checked, fast: $('#sFast').checked }); poll(); } catch (e) { toast(e.message, 1); } };
+function drop(zone, input, cb) { zone.onclick = () => input.click(); input.onchange = () => input.files[0] && cb(input.files[0]);
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add('on'); }; zone.ondragleave = () => zone.classList.remove('on');
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove('on'); e.dataTransfer.files[0] && cb(e.dataTransfer.files[0]); }; }
+drop($('#dDrop'), $('#dFile'), async f => { $('#dName').textContent = 'Uploading ' + f.name + ' …'; try { upload = await api('/api/upload?name=' + encodeURIComponent(f.name), f, 1); $('#dName').textContent = '✓ ' + f.name; } catch (e) { $('#dName').textContent = e.message; } });
+drop($('#cDrop'), $('#cFile'), f => { sample = f; $('#cName').textContent = '✓ ' + f.name; if (!$('#cVName').value) $('#cVName').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40); });
+$('#bDub').onclick = async () => { if (!upload) return toast('Upload a file first', 1); try { await api('/api/dub', { upload: upload.upload, name: upload.name, voice: $('#dVoice').value, source: $('#dSrc').value, language: $('#dLang').value, translate: $('#dTr').checked, keep_bg: $('#dBg').checked, fast: $('#dFast').checked }); upload = null; $('#dName').textContent = ''; poll(); } catch (e) { toast(e.message, 1); } };
+$('#bClone').onclick = async () => { if (!sample) return toast('Choose a recording first', 1); const q = new URLSearchParams({ name: sample.name, voice_name: $('#cVName').value, words: $('#cWords').value, control: $('#cCtl').value, consent: $('#cOk').checked ? '1' : '0' });
+  try { await api('/api/voices/clone?' + q, sample, 1); sample = null; $('#cName').textContent = ''; $('#cOk').checked = false; toast('Voice added'); load(); } catch (e) { toast(e.message, 1); } };
+$('#bDesign').onclick = async () => { try { await api('/api/voices/design', { name: $('#gName').value, description: $('#gDesc').value }); toast('Voice added. It is created the first time you use it.'); load(); } catch (e) { toast(e.message, 1); } };
+$('#bSave').onclick = async () => { try { await api('/api/settings', { translator: $('#tKind').value, translator_url: $('#tUrl').value, translator_model: $('#tModel').value, translator_key: $('#tKey').value || '__keep__', asr_model: $('#tAsr').value, steps: $('#tSteps').value, ffmpeg: $('#tFf').value }); render.f = 0; toast('Saved'); load(); } catch (e) { toast(e.message, 1); } };
+load(); setInterval(poll, 1500);
+</script></body></html>

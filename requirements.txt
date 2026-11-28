@@ -1,0 +1,6 @@
+# Install PyTorch first (with CUDA for an NVIDIA GPU): https://pytorch.org/get-started/locally/
+voxcpm>=2.0
+transformers>=4.45
+demucs>=4.0
+soundfile>=0.12
+numpy>=1.24

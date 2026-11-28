@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vynoriq-voice-studio"
+version = "0.1.0"
+description = "Text to speech in a cloned or designed voice, and dubbing of audio and video into 29 languages, on your own PC."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["voxcpm>=2.0", "transformers>=4.45", "demucs>=4.0", "soundfile>=0.12", "numpy>=1.24"]
+keywords = ["text to speech", "voice cloning", "dubbing", "translation", "whisper", "voxcpm", "local ai"]
+
+[project.urls]
+Homepage = "https://vynoriq.com"
+Source = "https://github.com/vynoriq/voice-studio"
+
+[project.scripts]
+voicestudio = "voicestudio.__main__:main"
+
+[tool.setuptools]
+packages = ["voicestudio"]
+
+[tool.setuptools.package-data]
+voicestudio = ["web/*"]
